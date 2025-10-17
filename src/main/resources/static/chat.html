@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket 聊天室</title>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+        }
+        .chat-container {
+            flex: 1;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 20px;
+        }
+        .user-list {
+            width: 200px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 20px;
+        }
+        #messageArea {
+            height: 400px;
+            border: 1px solid #eee;
+            margin: 10px 0;
+            padding: 10px;
+            overflow-y: auto;
+            background: #f9f9f9;
+        }
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        input[type="text"], input[type="password"] {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            flex: 1;
+        }
+        button {
+            padding: 8px 15px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .system-message {
+            color: #ff4444;
+            font-style: italic;
+        }
+        .user-message {
+            color: #2196F3;
+        }
+        .private-message {
+            color: #9C27B0;
+        }
+        #loginArea, #chatArea {
+            margin-bottom: 20px;
+        }
+        #chatArea {
+            display: none;
+        }
+        .online-user {
+            padding: 5px;
+            margin: 2px 0;
+            background: #f0f0f0;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .online-user:hover {
+            background: #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <h2>WebSocket 聊天室</h2>
+    
+    <!-- 登录区域 -->
+    <div id="loginArea">
+        <div class="input-area">
+            <input type="text" id="userAccount" placeholder="用户账号">
+            <input type="password" id="userPassword" placeholder="密码">
+            <button onclick="login()">登录</button>
+        </div>
+    </div>
+
+    <!-- 聊天区域 -->
+    <div id="chatArea">
+        <div class="container">
+            <div class="chat-container">
+                <div id="messageArea"></div>
+                <div class="input-area">
+                    <select id="messageType" onchange="toggleTargetUser()">
+                        <option value="all">群发消息</option>
+                        <option value="private">私聊消息</option>
+                    </select>
+                    <input type="text" id="targetUser" placeholder="接收者账号" style="display: none;">
+                    <input type="text" id="message" placeholder="输入消息">
+                    <button onclick="sendMessage()">发送</button>
+                </div>
+            </div>
+            <div class="user-list">
+                <h3>在线用户</h3>
+                <div id="onlineUsers"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws;
+        let currentUser;
+        const messageArea = document.getElementById('messageArea');
+        const messageType = document.getElementById('messageType');
+        const targetUser = document.getElementById('targetUser');
+        const onlineUsers = document.getElementById('onlineUsers');
+
+        // 登录函数
+        async function login() {
+            const userAccount = document.getElementById('userAccount').value;
+            const userPassword = document.getElementById('userPassword').value;
+
+            try {
+                const response = await fetch('/user/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        userAccount: userAccount,
+                        userPassword: userPassword
+                    }),
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.code === 0) {
+                        currentUser = userAccount;
+                        document.getElementById('loginArea').style.display = 'none';
+                        document.getElementById('chatArea').style.display = 'block';
+                        connectWebSocket();
+                    } else {
+                        alert('登录失败: ' + data.description);
+                    }
+                } else {
+                    alert('登录失败: ' + response.statusText);
+                }
+            } catch (error) {
+                console.error('登录错误:', error);
+                alert('登录出错');
+            }
+        }
+
+        // 连接WebSocket
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/chat`);
+
+            ws.onopen = function() {
+                appendMessage('系统', '连接成功！', 'system-message');
+            };
+
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                const className = data.isSystemMessage ? 'system-message' : 
+                                (data.to === 'all' ? 'user-message' : 'private-message');
+                appendMessage(data.fromName, data.message, className);
+
+                // 更新在线用户列表
+                if (data.isSystemMessage && data.message.includes('Online users:')) {
+                    updateOnlineUsers(data.message);
+                }
+            };
+
+            ws.onclose = function() {
+                appendMessage('系统', '连接已关闭', 'system-message');
+            };
+
+            ws.onerror = function(error) {
+                console.error('WebSocket错误:', error);
+                appendMessage('系统', '发生错误', 'system-message');
+            };
+        }
+
+        // 发送消息
+        function sendMessage() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('WebSocket未连接！');
+                return;
+            }
+
+            const message = document.getElementById('message').value;
+            if (!message) {
+                alert('请输入消息内容！');
+                return;
+            }
+
+            const to = messageType.value === 'all' ? 'all' : targetUser.value;
+            const messageData = {
+                to: to,
+                content: message
+            };
+
+            ws.send(JSON.stringify(messageData));
+            document.getElementById('message').value = '';
+        }
+
+        // 添加消息到消息区域
+        function appendMessage(from, content, className) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = className;
+            messageDiv.textContent = `${from}: ${content}`;
+            messageArea.appendChild(messageDiv);
+            messageArea.scrollTop = messageArea.scrollHeight;
+        }
+
+        // 更新在线用户列表
+        function updateOnlineUsers(message) {
+            const userListStr = message.replace('Online users:', '').trim();
+            const users = userListStr.split(',').map(user => user.trim()).filter(user => user);
+            
+            onlineUsers.innerHTML = '';
+            users.forEach(user => {
+                const userDiv = document.createElement('div');
+                userDiv.className = 'online-user';
+                userDiv.textContent = user;
+                userDiv.onclick = () => selectUser(user);
+                onlineUsers.appendChild(userDiv);
+            });
+        }
+
+        // 选择用户进行私聊
+        function selectUser(user) {
+            messageType.value = 'private';
+            targetUser.value = user;
+            toggleTargetUser();
+        }
+
+        // 切换目标用户输入框显示
+        function toggleTargetUser() {
+            targetUser.style.display = messageType.value === 'private' ? 'block' : 'none';
+            if (messageType.value === 'all') {
+                targetUser.value = '';
+            }
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,52 @@
+spring:
+  profiles:
+    active: dev
+  mvc:
+    path-match:
+      matching-strategy: ANT_PATH_MATCHER
+  application:
+    name: user-center
+  datasource:
+    url: jdbc:mysql://localhost:3306/user_center
+    username: root
+    password: MYR142578
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  #session
+  session:
+    timeout: 86400
+    store-type: redis
+    redis:
+      repository-type: default
+#  redis配置
+  data:
+    redis:
+      port: 6379
+      host: localhost
+      database: 1
+      # 添加序列化配置
+      serializer:
+        type: json
+      # 配置 RedisTemplate 的序列化器
+      template:
+        key-serializer: org.springframework.data.redis.serializer.StringRedisSerializer
+        value-serializer: org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer
+        hash-key-serializer: org.springframework.data.redis.serializer.StringRedisSerializer
+        hash-value-serializer: org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer
+server:
+  port: 8080
+  servlet:
+#    context-path: /api
+    session:
+      cookie:
+        domain: localhost
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: false
+  global-config:
+    db-config:
+      logic-delete-field: isDelete # 全局逻辑删除字段名
+      logic-delete-value: 1 # 逻辑已删除值
+      logic-not-delete-value: 0 # 逻辑未删除值
+
+

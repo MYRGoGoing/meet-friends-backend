@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑距离算法演示 - 伙伴匹配系统</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        .header p {
+            color: #666;
+            font-size: 1.2em;
+        }
+        .demo-section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+        .demo-section h3 {
+            color: #4a90e2;
+            margin-top: 0;
+        }
+        .user-tags {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        .tag {
+            background: #4a90e2;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        .tag.different {
+            background: #e74c3c;
+        }
+        .tag.same {
+            background: #27ae60;
+        }
+        .dp-table {
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+        .dp-table table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 300px;
+        }
+        .dp-table th, .dp-table td {
+            border: 2px solid #ddd;
+            padding: 12px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .dp-table th {
+            background: #4a90e2;
+            color: white;
+        }
+        .dp-table td {
+            background: #f8f9fa;
+        }
+        .dp-table td.highlight {
+            background: #fff3cd;
+            border-color: #ffc107;
+        }
+        .result {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        .result h4 {
+            margin-top: 0;
+            color: #155724;
+        }
+        .code-block {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+        }
+        .step {
+            margin: 20px 0;
+            padding: 15px;
+            border-left: 4px solid #4a90e2;
+            background: #f8f9fa;
+        }
+        .step h4 {
+            margin-top: 0;
+            color: #4a90e2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 编辑距离算法演示</h1>
+            <p>伙伴匹配系统的核心推荐算法</p>
+        </div>
+
+        <div class="demo-section">
+            <h3>📊 实际案例演示</h3>
+            <p>假设我们有以下用户标签：</p>
+            
+            <div class="step">
+                <h4>用户A（当前用户）</h4>
+                <div class="user-tags">
+                    <div class="tag">java</div>
+                    <div class="tag">大一</div>
+                    <div class="tag">男</div>
+                </div>
+            </div>
+
+            <div class="step">
+                <h4>用户B（候选用户）</h4>
+                <div class="user-tags">
+                    <div class="tag same">java</div>
+                    <div class="tag same">大一</div>
+                    <div class="tag different">女</div>
+                </div>
+            </div>
+
+            <div class="step">
+                <h4>用户C（候选用户）</h4>
+                <div class="user-tags">
+                    <div class="tag different">python</div>
+                    <div class="tag different">大二</div>
+                    <div class="tag different">女</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h3>🔢 动态规划计算过程</h3>
+            <p>计算用户A与用户B的编辑距离：</p>
+
+            <div class="dp-table">
+                <table>
+                    <tr>
+                        <th></th>
+                        <th>""</th>
+                        <th>java</th>
+                        <th>大一</th>
+                        <th>男</th>
+                    </tr>
+                    <tr>
+                        <th>""</th>
+                        <td>0</td>
+                        <td>1</td>
+                        <td>2</td>
+                        <td>3</td>
+                    </tr>
+                    <tr>
+                        <th>java</th>
+                        <td>1</td>
+                        <td class="highlight">0</td>
+                        <td>1</td>
+                        <td>2</td>
+                    </tr>
+                    <tr>
+                        <th>大一</th>
+                        <td>2</td>
+                        <td>1</td>
+                        <td class="highlight">0</td>
+                        <td>1</td>
+                    </tr>
+                    <tr>
+                        <th>女</th>
+                        <td>3</td>
+                        <td>2</td>
+                        <td>1</td>
+                        <td class="highlight">1</td>
+                    </tr>
+                </table>
+            </div>
+            <p>计算用户A与用户C的编辑距离：</p>
+
+            <div class="dp-table">
+                <table>
+                    <tr>
+                        <th></th>
+                        <th>""</th>
+                        <th>java</th>
+                        <th>大一</th>
+                        <th>男</th>
+                    </tr>
+                    <tr>
+                        <th>""</th>
+                        <td>0</td>
+                        <td>1</td>
+                        <td>2</td>
+                        <td>3</td>
+                    </tr>
+                    <tr>
+                        <th>python</th>
+                        <td>1</td>
+                        <td class="highlight">1</td>
+                        <td>1</td>
+                        <td>2</td>
+                    </tr>
+                    <tr>
+                        <th>大二</th>
+                        <td>2</td>
+                        <td>1</td>
+                        <td class="highlight">1</td>
+                        <td>1</td>
+                    </tr>
+                    <tr>
+                        <th>女</th>
+                        <td>3</td>
+                        <td>2</td>
+                        <td>1</td>
+                        <td class="highlight">1</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="result">
+                <h4>计算结果</h4>
+                <p><strong>用户A vs 用户B：</strong> 编辑距离 =0 + 0 + 1= 1（只有"男"和"女"不同）</p>
+                <p><strong>用户A vs 用户C：</strong> 编辑距离 =1 + 1 + 1= 3（所有标签都不同）</p>
+                <p><strong>推荐结果：</strong> 用户B更匹配，因为编辑距离更小</p>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h3>💻 核心代码实现</h3>
+            <div class="code-block">
+public static int computeLevenshteinDistance(List&lt;String&gt; tagList1, List&lt;String&gt; tagList2) {
+    int len1 = tagList1.size();
+    int len2 = tagList2.size();
+    
+    // 创建DP表
+    int[][] dp = new int[len1 + 1][len2 + 1];
+    
+    // 初始化边界条件
+    for (int i = 0; i &lt;= len1; i++) {
+        dp[i][0] = i; // 删除操作
+    }
+    for (int j = 0; j &lt;= len2; j++) {
+        dp[0][j] = j; // 插入操作
+    }
+    
+    // 填充DP表
+    for (int i = 1; i &lt;= len1; i++) {
+        for (int j = 1; j &lt;= len2; j++) {
+            int cost = (tagList1.get(i - 1).equals(tagList2.get(j - 1))) ? 0 : 1;
+            dp[i][j] = Math.min(dp[i - 1][j] + 1,       // 删除
+                    Math.min(dp[i][j - 1] + 1,          // 插入
+                            dp[i - 1][j - 1] + cost));  // 替换
+        }
+    }
+    
+    return dp[len1][len2];
+}
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h3>🚀 在推荐系统中的应用</h3>
+            <div class="code-block">
+// 1. 获取所有用户标签
+List&lt;User&gt; userList = this.list(queryWrapper);
+
+// 2. 计算与当前用户的相似度
+for (User user : userList) {
+    List&lt;String&gt; userTagList = gson.fromJson(user.getTags(), 
+        new TypeToken&lt;List&lt;String&gt;&gt;() {}.getType());
+    
+    long distance = AlgorithmUtils.computeLevenshteinDistance(
+        userTagList, currentUserTagList);
+    
+    list.add(new Pair&lt;&gt;(user, distance));
+}
+
+// 3. 按编辑距离排序，返回最匹配的用户
+List&lt;Pair&lt;User,Long&gt;&gt; topUserPairList = list.stream()
+    .sorted((a,b) -&gt; (int) (a.getValue() - b.getValue()))
+    .limit(num)
+    .collect(Collectors.toList());
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h3>✨ 算法优势</h3>
+            <ul>
+                <li><strong>精确匹配：</strong> 考虑标签的顺序和内容</li>
+                <li><strong>灵活性强：</strong> 可以处理不同长度的标签列表</li>
+                <li><strong>计算效率：</strong> 时间复杂度 O(m×n)，适合实时推荐</li>
+                <li><strong>易于理解：</strong> 算法逻辑清晰，便于维护和优化</li>
+            </ul>
+        </div>
+
+        <div class="demo-section">
+            <h3>🔮 可能的优化方向</h3>
+            <ul>
+                <li><strong>标签权重：</strong> 不同标签设置不同权重</li>
+                <li><strong>语义相似度：</strong> 结合NLP技术处理同义词</li>
+                <li><strong>协同过滤：</strong> 结合用户行为数据</li>
+                <li><strong>缓存优化：</strong> 预计算热门用户的相似度</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 添加一些交互效果
+        document.addEventListener('DOMContentLoaded', function() {
+            const tags = document.querySelectorAll('.tag');
+            tags.forEach(tag => {
+                tag.addEventListener('mouseenter', function() {
+                    this.style.transform = 'scale(1.1)';
+                    this.style.transition = 'transform 0.2s';
+                });
+                tag.addEventListener('mouseleave', function() {
+                    this.style.transform = 'scale(1)';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
